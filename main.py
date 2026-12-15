@@ -59,35 +59,48 @@ def detect_log_format(log_line: str) -> str:
 
 def parser(log_linjer:list[str]):
     #Applikationen skal kunne parse begge logformater og organisere de udtrukne oplysninger som strukturerede data.
-    #Applikationen skal håndtere manglende obligatoriske oplysninger eller ugyldigt formaterede logregistreringer, uden at dette afbryder behandlingen af de øvrige registreringer i en genkendt logfil.
+    #Applikationen skal håndtere manglende obligatoriske oplysninger eller ugyldigt formaterede logregistreringer, uden at dette afbryder behandlingen af de øvrige registreringer i en genkendt logfil.    
     
-    #Oct 21 08:00:01 b2b-server01 systemd[1]: Started B2B API Service.
-    #Oct 21 08:00:01 b2b-server01
-    #if something: #Forskellen mellem linux_server.log og b2b_api.log
-    cleaned_line = log_linjer.strip()
-    normalized_line = cleaned_line.lower()
-    for index, part in enumerate(normalized_line):
-        print(index, part)
-        for part in normalized_line.split():
-            #if part.startswith(str[3] is " "):
-            if part.startswith("Oct "):
-                log_linje = field.split(" ", 1)[1]
-                print(log_linje)
-    
-    #elif something: #b2b_api.log
-       # return Null
+    for i in range(len(log_linjer)):
+        log_linje = log_linjer[i]
+        cleaned_line = log_linje.strip()
+        #print(cleaned_line)
+        normalized_line = cleaned_line.lower()
+        #print(normalized_line)
+        "".join(normalized_line)
+        detected_log_format = detect_log_format(log_linje)
+        if detected_log_format == "linux":
+            for index, part in enumerate(normalized_line):
+                for part in normalized_line.split():
+                    if part.startswith("oct"):
+                        print(part + " Linux server")
+                        pass
+                    else:
+                        #print("failure with " + part)
+                        pass
+        elif detected_log_format == "application":
+            #timestamp=2026-10-21T11:15:02|client_id=C1002|source_ip=203.0.113.89|action=GET_ORDER_STATUS|request_id=REQ-0042|order_id=ORD-5002|auth_status=FAILED|result=AUTHENTICATION_FAILED|reason=INVALID_API_KEY
+                if normalized_line.startswith("timestamp="):
+                    timestamp = normalized_line.split("=", 1)[1]
+                    client_id = timestamp.split("=", 1)[1]
+                    source_ip = client_id.split("=", 1)[1]
+                    action = source_ip.split("=", 1)[1]
+                    request_id = action.split("=", 1)[1]
+                    #order_id = request_id.split("=", 1)[1]
+                    auth_status = order_id.split("=", 1)[1]
+                    result = auth_status.split("=", 1)[1]
+                    #reason = result.split("=", 1)[1]
+                    print(timestamp + client_id + source_ip + action + request_id + auth_status + result + " b2b api")
+                    pass
+                else:
+                    #print("failure with " + part)
+                    pass
+        else:
+            print("Panic: Some Ting Wong")
 
-    #else:
-        #print("Hvordan?")
-
-    #words = ["Authentication", "failure"]
-
-    #message = " ".join(log_linje)
-
-    #print(message)
 
     #if "authentication failure" in log_line.lower():
-        print("Autentificeringsfejl fundet")
+        #print("Autentificeringsfejl fundet")
 
 
     #for event in events:
@@ -99,11 +112,9 @@ def parser(log_linjer:list[str]):
 
 
 
-
-    #return None 
 #Brugeren skal kunne angive stien til en logfil, der ønskes behandlet.
 #Bruger input på hvor mange filer skal læses
-file_to__read = input("Hvilken fil skal læses og hvor?")
+file_to__read = input("Hvilken .log fil skal læses og hvor? Indsæt filsti: ")
 
 read_log = read_log_lines(file_to__read)
 parsed_log = parser(read_log)

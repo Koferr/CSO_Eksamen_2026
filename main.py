@@ -57,9 +57,12 @@ def detect_log_format(log_line: str) -> str:
         return "application"
     return "unknown"
 
-def parser(log_linjer:list[str]):
+def parser(log_linjer:list[str])-> list[str]:
+    authentication_failure_count = 0
+    authorization_failed_count = 0
+    rate_limit_exceeded_count = 0
     #Applikationen skal kunne parse begge logformater og organisere de udtrukne oplysninger som strukturerede data.
-    #Applikationen skal håndtere manglende obligatoriske oplysninger eller ugyldigt formaterede logregistreringer, uden at dette afbryder behandlingen af de øvrige registreringer i en genkendt logfil.    
+    #Applikationen skal håndtere manglende obligatoriske oplysninger eller ugyldigt formaterede logregistreringer, uden at dette afbryder behandlingen af de øvrige registreringer i en genkendt logfil.
     
     for i in range(len(log_linjer)):
         log_linje = log_linjer[i]
@@ -72,32 +75,41 @@ def parser(log_linjer:list[str]):
         if detected_log_format == "linux":
             for index, part in enumerate(normalized_line):
                 for part in normalized_line.split():
-                    if part.startswith("oct"):
-                        print(part + " Linux server")
-                        pass
-                    else:
-                        #print("failure with " + part)
-                        pass
+                    print(part + " Linux server")
+                    pass
         elif detected_log_format == "application":
+
             #timestamp=2026-10-21T11:15:02|client_id=C1002|source_ip=203.0.113.89|action=GET_ORDER_STATUS|request_id=REQ-0042|order_id=ORD-5002|auth_status=FAILED|result=AUTHENTICATION_FAILED|reason=INVALID_API_KEY
-                if normalized_line.startswith("timestamp="):
-                    timestamp = normalized_line.split("=", 1)[1]
-                    client_id = timestamp.split("=", 1)[1]
-                    source_ip = client_id.split("=", 1)[1]
-                    action = source_ip.split("=", 1)[1]
-                    request_id = action.split("=", 1)[1]
-                    #order_id = request_id.split("=", 1)[1]
-                    auth_status = order_id.split("=", 1)[1]
-                    result = auth_status.split("=", 1)[1]
-                    #reason = result.split("=", 1)[1]
-                    print(timestamp + client_id + source_ip + action + request_id + auth_status + result + " b2b api")
-                    pass
-                else:
-                    #print("failure with " + part)
-                    pass
+            if normalized_line.startswith("timestamp="):
+                #Do on repeat, where each repeat starts after the next "|", until there is no more left or divide up at each "|" and do at len of the new list
+                timestamp = normalized_line.split("=", 1)[1]
+                timestamp = timestamp.split("|", -1)[0]
+                test = normalized_line.split("|")
+                #testing = test.split("=")
+                for test_part in test:
+                    #Initialize empty lists add results there? One or two, a list for name and one for values or one list and value are in pairs/touples, maybe add to SQLite for better data management
+                    #test_part = test[i]
+                    first_part = test_part.split("=", -1)[0]
+                    second_part = test_part.split("=", 1)[1]
+                    if "authentication_failed" in test_part:
+                        authentication_failure_count = authentication_failure_count + 1
+                    if "authorization_failed" in test_part:
+                        authorization_failed_count = authorization_failed_count + 1
+                    if "rate_limit_exceeded" in test_part:
+                        rate_limit_exceeded_count = rate_limit_exceeded_count + 1
+                    else:
+                        pass
+                    #print(first_part + " " + second_part)
+                    
+                #print(test)
+                pass
+            else:
+                #print("failure with " + part)
+                pass
+            
         else:
             print("Panic: Some Ting Wong")
-
+    print("authentication_failure_count: " + str(authentication_failure_count) + " authorization_failed_count: " + str(authorization_failed_count) + " rate_limit_exceeded_count: " + str(rate_limit_exceeded_count))
 
     #if "authentication failure" in log_line.lower():
         #print("Autentificeringsfejl fundet")

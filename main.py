@@ -4,16 +4,19 @@ import re
 
 def writing_to_file(to_write: list[str]):
 #Writing to designated file in designated folder
+    print("writing file")
     with open(output_file, "w", encoding="utf-8") as file:
         #The actual write to file operation
-        if to_write == "application":
+        if to_write[1] == "application":
             file.write("LOGANALYSE-RAPPORT" + "\n" + "-------------------\n" + "Fil: " + file_to__read + "\n" + "Format: " + to_write[1] + "\n" + "Linjer: " + to_write[3] + "\n" + "\n" + 
                         "RESULTATER" + "\n" + "\n" + "Success: " + to_write[5] + "\n" + "Authentication_failure: " + to_write[7] + "\n" + "Authorization_failure: " + to_write[9] + "\n" + 
                         "Rate_limit_exceeded: " + to_write[11] + "\n" + "Invalid_request: " + to_write[13] + "\n" + "Not_found: " + to_write[15] + "\n" + "Server_error: " + to_write[17])
-        elif to_write == "linux":
+        elif to_write[1] == "linux":
             file.write("LOGANALYSE-RAPPORT" + "\n" + "-------------------\n" + "Fil: " + file_to__read + "\n" + "Format: " + to_write[1] + "\n" + "Linjer: " + to_write[3] + "\n" + "\n" +
                        "RESULTATER" + "\n" + "\n" + "Failed SSH login attempts: " + to_write[5] + "\n" + "Invalid user login attemps: " + to_write[7] + "\n" + "Failed sudo authentication attempts: " + to_write[9])
     #print("Resultatet er skrevet til filen.")
+    print(("LOGANALYSE-RAPPORT" + "\n" + "-------------------\n" + "Fil: " + file_to__read + "\n" + "Format: " + to_write[1] + "\n" + "Linjer: " + to_write[3] + "\n" + "\n" +
+                       "RESULTATER" + "\n" + "\n" + "Failed SSH login attempts: " + to_write[5] + "\n" + "Invalid user login attemps: " + to_write[7] + "\n" + "Failed sudo authentication attempts: " + to_write[9]))
 
 
 
@@ -64,6 +67,7 @@ def parser(log_linjer:list[str])-> list[str]:
     failed_ssh_login = 0
     invalid_user_login = 0
     failed_sudo_auth = 0
+    log_format = None
 
     for i in range(len(log_linjer)):
         log_linje = log_linjer[i]
@@ -126,10 +130,11 @@ def parser(log_linjer:list[str])-> list[str]:
             
         else:
             print("Panic: Som Ting Wong")
+            print(detected_log_format)
             pass
 
     if log_format == "application":
-        result = ["detected_log_format: ", str(detected_log_format), "linjer:", str(linjer), "success: ", str(success), "authentication_failure: ", 
+        result = ["detected_log_format: ", str(log_format), "linjer:", str(linjer), "success: ", str(success), "authentication_failure: ", 
                 str(authentication_failure), "authorization_failed: ", str(authorization_failed), "rate_limit_exceeded: ", str(rate_limit_exceeded),
                 "invalid_request:", str(invalid_request), "not_found: ", str(not_found), "server_error: ", str(server_error)]
         writing_to_file(result)

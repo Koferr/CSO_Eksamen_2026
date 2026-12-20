@@ -2,35 +2,44 @@ from pathlib import Path
 import re
 
 
+#To writes, en til overblik og linje referencer med fejl, en anden til det saniteret data samt linjenummer
+
+
 def writing_to_file(to_write: list[str]):
 #Writing to designated file in designated folder
-    print("writing file")
+    print("Writing file")
     with open(output_file, "w", encoding="utf-8") as file:
-        #The actual write to file operation
+        #The actual write to file operation, only happens if valid type detected, will not be called otherwise
         if to_write[1] == "application":
+            #Skrivning hvis application (B2B) er blevet fundet
             file.write("LOGANALYSE-RAPPORT" + "\n" + "-------------------\n" + "Fil: " + file_to__read + "\n" + "Format: " + to_write[1] + "\n" + "Linjer: " + to_write[3] + "\n" + "\n" + 
                         "RESULTATER" + "\n" + "\n" + "Success: " + to_write[5] + "\n" + "Authentication_failure: " + to_write[7] + "\n" + "Authorization_failure: " + to_write[9] + "\n" + 
                         "Rate_limit_exceeded: " + to_write[11] + "\n" + "Invalid_request: " + to_write[13] + "\n" + "Not_found: " + to_write[15] + "\n" + "Server_error: " + to_write[17])
         elif to_write[1] == "linux":
+            #Skrivning hvis linux er blevet fundet
             file.write("LOGANALYSE-RAPPORT" + "\n" + "-------------------\n" + "Fil: " + file_to__read + "\n" + "Format: " + to_write[1] + "\n" + "Linjer: " + to_write[3] + "\n" + "\n" +
                        "RESULTATER" + "\n" + "\n" + "Failed SSH login attempts: " + to_write[5] + "\n" + "Invalid user login attemps: " + to_write[7] + "\n" + "Failed sudo authentication attempts: " + to_write[9])
     #print("Resultatet er skrevet til filen.")
-    print(("LOGANALYSE-RAPPORT" + "\n" + "-------------------\n" + "Fil: " + file_to__read + "\n" + "Format: " + to_write[1] + "\n" + "Linjer: " + to_write[3] + "\n" + "\n" +
-                       "RESULTATER" + "\n" + "\n" + "Failed SSH login attempts: " + to_write[5] + "\n" + "Invalid user login attemps: " + to_write[7] + "\n" + "Failed sudo authentication attempts: " + to_write[9]))
-
 
 
 #reading logfiles, line by line
-def read_log_lines(file_path:str):
+def read_log_lines(file_path:str) -> list[str]:
     #Applikationen skal håndtere fejl ved filindlæsning og informere brugeren, hvis en fil ikke kan indlæses, eller hvis logformatet ikke kan identificeres.
-    try:
-        #Regler for skal være .log
-        with open(file_path, "r") as file:
-            print("reading file")
-            lines = file.readlines()
-        return lines
-    except FileNotFoundError:
-        print(f"Filen {file_path} blev ikke fundet eller har forkert format (ikke .log).")
+    if file_path.ends_with(".log"):
+    #Der tjekkes for om filen er en .log fil
+        try:
+            #Error handling, prøver at åbne filen, hvis ja, fortsætter vi med at læse filen.
+            with open(file_path, "r") as file:
+            #Filen åbnes i læs og læses per linje som sættes i en liste.
+                print("Reading file")
+                lines = file.readlines()
+            return lines
+        except FileNotFoundError:
+            #Error handling, hvis nej kaldes en error og der gives noget ekstra information. Fil læsningen stoppes.
+            print(f"Filen {file_path} blev ikke fundet eller eksisterer ikke.")
+            return None
+    else:
+        print("Den indsatte fil(sti) var ikke en .log fil.")
         return None
 
 
@@ -42,16 +51,17 @@ def detect_log_format(log_line: str) -> str:
         r'^[A-Z][a-z][a-z] [0-9]{1,2} [0-9]{2}:[0-9]{2}:[0-9]{2} [A-Za-z0-9._-]+ [A-Za-z0-9._-]+(\[[0-9]+\])?:'
     )
 
-    # Applikation
+    # Applikation (B2B)
     APPLICATION_PATTERN = re.compile(
         r'^timestamp=[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\|'
     )
 
     if LINUX_PATTERN.match(log_line):
         return "linux"
-    if APPLICATION_PATTERN.match(log_line):
+    elif APPLICATION_PATTERN.match(log_line):
         return "application"
-    return "unknown"
+    else:
+        return "unknown"
 
 def parser(log_linjer:list[str])-> list[str]:
     #Applikationen skal kunne parse begge logformater og organisere de udtrukne oplysninger som strukturerede data.
@@ -79,6 +89,7 @@ def parser(log_linjer:list[str])-> list[str]:
         detected_log_format = detect_log_format(log_linje)
         
         if detected_log_format == "linux":
+            #Parsing af linux typer af data
             log_format = "linux"
             linjer = i
             if "failed password for" in normalized_line:
@@ -91,17 +102,15 @@ def parser(log_linjer:list[str])-> list[str]:
                 pass
 
         elif detected_log_format == "application":
+            #parsing af application (B2B) typer af data
             log_format = "application"
-            #timestamp=2026-10-21T11:15:02|client_id=C1002|source_ip=203.0.113.89|action=GET_ORDER_STATUS|request_id=REQ-0042|order_id=ORD-5002|auth_status=FAILED|result=AUTHENTICATION_FAILED|reason=INVALID_API_KEY
             if normalized_line.startswith("timestamp="):
-                #Do on repeat, where each repeat starts after the next "|", until there is no more left or divide up at each "|" and do at len of the new list
                 timestamp = normalized_line.split("=", 1)[1]
                 timestamp = timestamp.split("|", -1)[0]
                 test = normalized_line.split("|")
                 #testing = test.split("=")
                 for test_part in test:
                     #Initialize empty lists add results there? One or two, a list for name and one for values or one list and value are in pairs/touples, maybe add to SQLite for better data management
-                    #test_part = test[i]
                     first_part = test_part.split("=", -1)[0]
                     second_part = test_part.split("=", 1)[1]
                     #print(first_part + ": " + second_part)
@@ -125,41 +134,31 @@ def parser(log_linjer:list[str])-> list[str]:
                     else:
                         pass
             else:
-                #error handling for wrong input
+                #Håndtering hvis type af linjen ikke kunne identifiveres eller ellers fejl i starten af dataen, tomme else statements er ikke nødvendig i python.
                 pass
             
         else:
-            print("Panic: Som Ting Wong")
-            print(detected_log_format)
+            #Men de kan være brugbare til at se hvor if statements stopper i kode.
             pass
 
     if log_format == "application":
+        #Endt parsing, output sendes til fil skriving
         result = ["detected_log_format: ", str(log_format), "linjer:", str(linjer), "success: ", str(success), "authentication_failure: ", 
                 str(authentication_failure), "authorization_failed: ", str(authorization_failed), "rate_limit_exceeded: ", str(rate_limit_exceeded),
                 "invalid_request:", str(invalid_request), "not_found: ", str(not_found), "server_error: ", str(server_error)]
         writing_to_file(result)
 
-        #writing_to_file(parsed_line)
-
     if log_format == "linux":
+        #Endt parsing, output sendes til fil skriving
         result = ["detected_log_format: ", str(detected_log_format), "Linjer", str(linjer), "failed_ssh_login", str(failed_ssh_login), "invalid_user_login", str(invalid_user_login), "failed_sudo_auth", str(failed_sudo_auth)]
         writing_to_file(result)
 
-    #if "authentication failure" in log_line.lower():
-        #print("Autentificeringsfejl fundet")
-
-
-    #for event in events:
-    #username = event["username"]
-
-    #if username not in failures_by_user:
-       # failures_by_user[username] = 0
-
-
-
+    else:
+        #Error handling til tomme eller forkert strukturede .log filer
+        print("Panic: Som Ting Wong, er .log filen tom? Eller har den en anden strukturering end eksemplerne?")
+        print(detected_log_format)
 
 #Brugeren skal kunne angive stien til en logfil, der ønskes behandlet.
-#Bruger input på hvor mange filer skal læses
 file_to__read = input("Hvilken .log fil skal læses og hvor? Indsæt filsti: ")
 
 #User input for name of file and destination of file
@@ -168,8 +167,10 @@ output_file = input("Nanvgiv output fil navn: ")
 
 project = Path.cwd()
 #Gets file path
+
 output_folder = project / output_folder
 output_file = output_folder / output_file
+#Builds output file path
 
 output_folder.mkdir(exist_ok=True)
 #Makes directory folder if not already exists
@@ -177,5 +178,8 @@ output_folder.mkdir(exist_ok=True)
 
 
 read_log = read_log_lines(file_to__read)
-parsed_log = parser(read_log)
+if read_log == None:
+        pass
+else:
+    parsed_log = parser(read_log)
 

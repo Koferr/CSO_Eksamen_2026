@@ -12,14 +12,19 @@ def intro_writing_to_file(to_write: list[str]) -> None:
         #The actual write to file operation, only happens if valid type detected, will not be called otherwise
         if to_write[1] == "application":
             #Skrivning hvis application (B2B) er blevet fundet
-            file.write("LOGANALYSE-RAPPORT" + "\n" + "-------------------\n" + "Fil: " + file_to__read + "\n" + "Format: " + to_write[1] + "\n" + "Linjer: " + to_write[3] + "\n" + "\n" + 
-                        "RESULTATER" + "\n" + "\n" + "Success: " + to_write[5] + "\n" + "Authentication_failure: " + to_write[7] + "\n" + "Authorization_failure: " + to_write[9] + "\n" + 
-                        "Rate_limit_exceeded: " + to_write[11] + "\n" + "Invalid_request: " + to_write[13] + "\n" + "Not_found: " + to_write[15] + "\n" + "Server_error: " + to_write[17] + "\n" + "\n")
+            file.write("LOGANALYSE-RAPPORT" + "\n" + "-------------------\n" + "Fil: " + file_to__read + "\n" +
+                        "Format: " + to_write[1] + "\n" + "Linjer: " + to_write[3] + "\n" + "\n" + 
+                        "RESULTATER" + "\n" + "\n" + "Success: " + to_write[5] + "\n" + "Authentication_failure: " 
+                        + to_write[7] + "\n" + "Authorization_failure: " + to_write[9] + "\n" + "Rate_limit_exceeded: "
+                          + to_write[11] + "\n" + "Invalid_request: " + to_write[13] + "\n" + "Not_found: " + to_write[15]
+                            + "\n" + "Server_error: " + to_write[17] + "\n" + "\n")
         elif to_write[1] == "linux":
             #Skrivning hvis linux er blevet fundet
-            file.write("LOGANALYSE-RAPPORT" + "\n" + "-------------------\n" + "Fil: " + file_to__read + "\n" + "Format: " + to_write[1] + "\n" + "Linjer: " + to_write[3] + "\n" + "\n" +
-                       "RESULTATER" + "\n" + "\n" + "Failed SSH login attempts: " + to_write[5] + "\n" + "Invalid user login attemps: " + to_write[7] + "\n" + "Failed sudo authentication attempts: " + to_write[9] + "\n" + "\n")
-    #print("Resultatet er skrevet til filen.")
+            file.write("LOGANALYSE-RAPPORT" + "\n" + "-------------------\n" + "Fil: " + file_to__read + "\n"
+                        + "Format: " + to_write[1] + "\n" + "Linjer: " + to_write[3] + "\n" + "\n" +
+                       "RESULTATER" + "\n" + "\n" + "Failed SSH login attempts: " + to_write[5] + "\n"
+                         + "Invalid user login attemps: " + to_write[7] + "\n" + "Failed sudo authentication attempts: "
+                           + to_write[9] + "\n" + "\n")
 
 def line_writing_to_file(line_writing: list[str], notes: list[str]) -> None:
     #Adding line markers, incident markers and the sanitized outputs
@@ -97,7 +102,7 @@ def parser(log_linjer:list[str])-> list[str]:
         cleaned_line = log_linje.strip()
         normalized_line = cleaned_line.lower()
         "".join(normalized_line)
-        #Cleaning up the input before parsing
+        #Cleaning up the input
         
         detected_log_format = detect_log_format(log_linje)
         
@@ -175,7 +180,8 @@ def parser(log_linjer:list[str])-> list[str]:
 
     elif log_format == "linux":
         #Endt parsing, output sendes til fil skriving
-        result = ["detected_log_format: ", str(detected_log_format), "Linjer", str(linjer), "failed_ssh_login", str(failed_ssh_login), "invalid_user_login", str(invalid_user_login), "failed_sudo_auth", str(failed_sudo_auth)]
+        result = ["detected_log_format: ", str(detected_log_format), "Linjer", str(linjer), "failed_ssh_login",
+                   str(failed_ssh_login), "invalid_user_login", str(invalid_user_login), "failed_sudo_auth", str(failed_sudo_auth)]
         intro_writing_to_file(result)
         line_writing_to_file(parsed_lines, notes)
 
@@ -200,8 +206,6 @@ output_file = output_folder / output_file
 
 output_folder.mkdir(exist_ok=True)
 #Makes directory folder if not already exists
-
-
 
 read_log = read_log_lines(file_to__read)
 if read_log == None:
